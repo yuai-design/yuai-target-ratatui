@@ -8,46 +8,489 @@
     "Form", "List", "Item", "Layer", "Host", "ScrollView", "VirtualList"
   ],
   "widgets": [
+    "Block",
+    "Paragraph",
+    "Table",
+    "TableRow",
+    "Tabs",
     "Sparkline",
     "BarChart",
+    "Chart",
     "Gauge",
-    "Table",
-    "Tabs",
+    "LineGauge",
     "Scrollbar",
-    "Canvas"
+    "Canvas",
+    "Calendar",
+    "Clear",
+    "StatusBar",
+    "TitleBar",
+    "KeyHintsBar",
+    "Popup",
+    "ConfirmDialog",
+    "CommandPalette",
+    "TreeView",
+    "LogView",
+    "TextArea",
+    "Spinner",
+    "Divider",
+    "Badge",
+    "SplitPane",
+    "DiffView",
+    "HelpOverlay"
   ],
   "components": [
     {
-      "name": "Sparkline",
-      "doc": "Inline terminal bar sparkline rendered via Ratatui.",
+      "name": "Block",
+      "doc": "Bordered and titled terminal container widget (ratatui::widgets::Block).",
       "properties": [
-        { "name": "data", "ty": "List(Int)", "required": true },
-        { "name": "title", "ty": "String", "default": "" }
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "titleBottom", "ty": "String", "default": "" },
+        { "name": "titleAlignment", "ty": "String", "default": "left" },
+        { "name": "borders", "ty": "String", "default": "all" },
+        { "name": "borderType", "ty": "String", "default": "plain" },
+        { "name": "padding", "ty": "Int", "default": 0 }
       ],
       "events": [],
-      "slots": { "default": false, "named": [] }
+      "slots": { "default": true, "named": ["titleTop", "titleBottom"] }
     },
     {
-      "name": "Gauge",
-      "doc": "Terminal progress bar gauge (0..=100 percent).",
+      "name": "Paragraph",
+      "doc": "Multi-line styled terminal text block with wrapping, alignment, and scrolling (ratatui::widgets::Paragraph).",
       "properties": [
-        { "name": "percent", "ty": "Int", "required": true },
-        { "name": "label", "ty": "String", "default": "" }
+        { "name": "text", "ty": "String", "default": "" },
+        { "name": "wrap", "ty": "Bool", "default": true },
+        { "name": "trim", "ty": "Bool", "default": false },
+        { "name": "alignment", "ty": "String", "default": "left" },
+        { "name": "scrollY", "ty": "Int", "default": 0 },
+        { "name": "scrollX", "ty": "Int", "default": 0 },
+        { "name": "title", "ty": "String", "default": "" }
       ],
-      "events": [],
-      "slots": { "default": false, "named": [] }
+      "events": [
+        { "name": "scroll", "params": [{ "name": "scrollY", "ty": "Int" }, { "name": "scrollX", "ty": "Int" }] }
+      ],
+      "slots": { "default": true, "named": [] }
+    },
+    {
+      "name": "Table",
+      "doc": "Multi-column terminal data table with headers, column width constraints, selection, and highlight symbol (ratatui::widgets::Table).",
+      "properties": [
+        { "name": "headers", "ty": "List(String)", "default": [] },
+        { "name": "widths", "ty": "List(String)", "default": [] },
+        { "name": "rows", "ty": "List(Any)", "default": [] },
+        { "name": "selected", "ty": "Int", "default": -1 },
+        { "name": "selectedColumn", "ty": "Int", "default": -1 },
+        { "name": "highlightSymbol", "ty": "String", "default": ">> " },
+        { "name": "highlightSpacing", "ty": "String", "default": "whenSelected" },
+        { "name": "columnSpacing", "ty": "Int", "default": 1 },
+        { "name": "title", "ty": "String", "default": "" }
+      ],
+      "events": [
+        { "name": "select", "params": [{ "name": "row", "ty": "Int" }] },
+        { "name": "activate", "params": [{ "name": "row", "ty": "Int" }] },
+        { "name": "sort", "params": [{ "name": "column", "ty": "Int" }, { "name": "ascending", "ty": "Bool" }] }
+      ],
+      "slots": { "default": true, "named": ["header", "footer", "empty"] }
+    },
+    {
+      "name": "TableRow",
+      "doc": "Structured row entry inside a Ratatui Table (ratatui::widgets::Row).",
+      "properties": [
+        { "name": "cells", "ty": "List(String)", "default": [] },
+        { "name": "height", "ty": "Int", "default": 1 },
+        { "name": "topMargin", "ty": "Int", "default": 0 },
+        { "name": "bottomMargin", "ty": "Int", "default": 0 },
+        { "name": "selected", "ty": "Bool", "default": false }
+      ],
+      "events": [
+        { "name": "select", "params": [] },
+        { "name": "activate", "params": [] }
+      ],
+      "slots": { "default": true, "named": [] }
     },
     {
       "name": "Tabs",
-      "doc": "Keyboard-navigable terminal tab strip.",
+      "doc": "Keyboard-navigable terminal tab strip (ratatui::widgets::Tabs).",
       "properties": [
         { "name": "titles", "ty": "List(String)", "required": true },
-        { "name": "selected", "ty": "Int", "default": 0 }
+        { "name": "selected", "ty": "Int", "default": 0 },
+        { "name": "divider", "ty": "String", "default": "│" },
+        { "name": "paddingLeft", "ty": "String", "default": " " },
+        { "name": "paddingRight", "ty": "String", "default": " " }
       ],
       "events": [
         { "name": "select", "params": [{ "name": "index", "ty": "Int" }] }
       ],
       "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Sparkline",
+      "doc": "Inline terminal bar sparkline rendered via Ratatui (ratatui::widgets::Sparkline).",
+      "properties": [
+        { "name": "data", "ty": "List(Int)", "required": true },
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "max", "ty": "Int", "default": 0 },
+        { "name": "direction", "ty": "String", "default": "leftToRight" },
+        { "name": "barSet", "ty": "String", "default": "nineLevels" },
+        { "name": "absentValueSymbol", "ty": "String", "default": " " }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "BarChart",
+      "doc": "Vertical or horizontal grouped terminal bar chart (ratatui::widgets::BarChart).",
+      "properties": [
+        { "name": "data", "ty": "List(Any)", "required": true },
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "direction", "ty": "String", "default": "vertical" },
+        { "name": "barWidth", "ty": "Int", "default": 3 },
+        { "name": "barGap", "ty": "Int", "default": 1 },
+        { "name": "groupGap", "ty": "Int", "default": 2 },
+        { "name": "max", "ty": "Int", "default": 0 },
+        { "name": "showValues", "ty": "Bool", "default": true }
+      ],
+      "events": [
+        { "name": "selectBar", "params": [{ "name": "index", "ty": "Int" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Chart",
+      "doc": "XY coordinate line, scatter, or bar plot with configurable axes and legend (ratatui::widgets::Chart).",
+      "properties": [
+        { "name": "datasets", "ty": "List(Any)", "required": true },
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "xTitle", "ty": "String", "default": "" },
+        { "name": "yTitle", "ty": "String", "default": "" },
+        { "name": "xBounds", "ty": "List(Float)", "default": [0.0, 100.0] },
+        { "name": "yBounds", "ty": "List(Float)", "default": [0.0, 100.0] },
+        { "name": "xLabels", "ty": "List(String)", "default": [] },
+        { "name": "yLabels", "ty": "List(String)", "default": [] },
+        { "name": "marker", "ty": "String", "default": "braille" },
+        { "name": "legendPosition", "ty": "String", "default": "topRight" }
+      ],
+      "events": [
+        { "name": "selectPoint", "params": [{ "name": "seriesIndex", "ty": "Int" }, { "name": "pointIndex", "ty": "Int" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Gauge",
+      "doc": "Full-height block terminal progress bar gauge (0..=100 percent) (ratatui::widgets::Gauge).",
+      "properties": [
+        { "name": "percent", "ty": "Int", "required": true },
+        { "name": "label", "ty": "String", "default": "" },
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "useUnicode", "ty": "Bool", "default": true },
+        { "name": "gaugeColor", "ty": "String", "default": "" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "LineGauge",
+      "doc": "Compact single-line horizontal terminal progress bar gauge (0.0..=1.0 ratio) (ratatui::widgets::LineGauge).",
+      "properties": [
+        { "name": "ratio", "ty": "Float", "required": true },
+        { "name": "label", "ty": "String", "default": "" },
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "lineSet", "ty": "String", "default": "normal" },
+        { "name": "filledColor", "ty": "String", "default": "" },
+        { "name": "unfilledColor", "ty": "String", "default": "" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Scrollbar",
+      "doc": "Vertical or horizontal terminal scrollbar indicator (ratatui::widgets::Scrollbar).",
+      "properties": [
+        { "name": "orientation", "ty": "String", "default": "verticalRight" },
+        { "name": "contentLength", "ty": "Int", "required": true },
+        { "name": "position", "ty": "Int", "default": 0 },
+        { "name": "viewportLength", "ty": "Int", "default": 0 },
+        { "name": "thumbSymbol", "ty": "String", "default": "█" },
+        { "name": "trackSymbol", "ty": "String", "default": "│" },
+        { "name": "beginSymbol", "ty": "String", "default": "↑" },
+        { "name": "endSymbol", "ty": "String", "default": "↓" }
+      ],
+      "events": [
+        { "name": "scroll", "params": [{ "name": "position", "ty": "Int" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Canvas",
+      "doc": "Vector drawing canvas supporting Braille, half-block, dot, and block markers (ratatui::widgets::canvas::Canvas).",
+      "properties": [
+        { "name": "xBounds", "ty": "List(Float)", "default": [0.0, 100.0] },
+        { "name": "yBounds", "ty": "List(Float)", "default": [0.0, 100.0] },
+        { "name": "marker", "ty": "String", "default": "braille" },
+        { "name": "shapes", "ty": "List(Any)", "default": [] },
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "backgroundColor", "ty": "String", "default": "" }
+      ],
+      "events": [
+        { "name": "click", "params": [{ "name": "x", "ty": "Float" }, { "name": "y", "ty": "Float" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Calendar",
+      "doc": "Monthly calendar grid with weekday/month headers and highlighted event dates (ratatui::widgets::calendar::Monthly).",
+      "properties": [
+        { "name": "year", "ty": "Int", "required": true },
+        { "name": "month", "ty": "Int", "required": true },
+        { "name": "selectedDate", "ty": "String", "default": "" },
+        { "name": "events", "ty": "List(Any)", "default": [] },
+        { "name": "showMonthHeader", "ty": "Bool", "default": true },
+        { "name": "showWeekdaysHeader", "ty": "Bool", "default": true },
+        { "name": "showSurrounding", "ty": "Bool", "default": false }
+      ],
+      "events": [
+        { "name": "selectDate", "params": [{ "name": "date", "ty": "String" }] },
+        { "name": "monthChange", "params": [{ "name": "year", "ty": "Int" }, { "name": "month", "ty": "Int" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Clear",
+      "doc": "Clears and resets all terminal cells in its assigned area before rendering overlays or popups (ratatui::widgets::Clear).",
+      "properties": [],
+      "events": [],
+      "slots": { "default": true, "named": [] }
+    },
+    {
+      "name": "StatusBar",
+      "doc": "Single-line bottom terminal status bar with mode badge and left/center/right segments.",
+      "properties": [
+        { "name": "mode", "ty": "String", "default": "" },
+        { "name": "message", "ty": "String", "default": "" },
+        { "name": "rightText", "ty": "String", "default": "" },
+        { "name": "variant", "ty": "String", "default": "default" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": ["left", "center", "right"] }
+    },
+    {
+      "name": "TitleBar",
+      "doc": "Single-line top terminal application title bar with subtitle and leading/trailing slots.",
+      "properties": [
+        { "name": "title", "ty": "String", "required": true },
+        { "name": "subtitle", "ty": "String", "default": "" },
+        { "name": "alignment", "ty": "String", "default": "left" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": ["leading", "trailing"] }
+    },
+    {
+      "name": "KeyHintsBar",
+      "doc": "Compact terminal footer bar displaying active keyboard shortcut hints (e.g. [q] Quit, [?] Help).",
+      "properties": [
+        { "name": "hints", "ty": "List(Any)", "required": true },
+        { "name": "separator", "ty": "String", "default": "  " },
+        { "name": "wrap", "ty": "Bool", "default": false }
+      ],
+      "events": [
+        { "name": "trigger", "params": [{ "name": "key", "ty": "String" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Popup",
+      "doc": "Centered or positioned modal terminal overlay that clears underlying cells before drawing its bordered frame.",
+      "properties": [
+        { "name": "open", "ty": "Bool", "default": false },
+        { "name": "title", "ty": "String", "default": "" },
+        { "name": "widthPercent", "ty": "Int", "default": 60 },
+        { "name": "heightPercent", "ty": "Int", "default": 50 },
+        { "name": "borderType", "ty": "String", "default": "rounded" },
+        { "name": "dismissOnEsc", "ty": "Bool", "default": true }
+      ],
+      "events": [
+        { "name": "dismiss", "params": [] }
+      ],
+      "slots": { "default": true, "named": ["footer"] }
+    },
+    {
+      "name": "ConfirmDialog",
+      "doc": "Modal terminal confirmation dialog with keyboard-navigable confirm and cancel actions.",
+      "properties": [
+        { "name": "open", "ty": "Bool", "default": false },
+        { "name": "title", "ty": "String", "required": true },
+        { "name": "message", "ty": "String", "default": "" },
+        { "name": "confirmLabel", "ty": "String", "default": "Confirm" },
+        { "name": "cancelLabel", "ty": "String", "default": "Cancel" },
+        { "name": "destructive", "ty": "Bool", "default": false },
+        { "name": "defaultConfirm", "ty": "Bool", "default": false }
+      ],
+      "events": [
+        { "name": "confirm", "params": [] },
+        { "name": "cancel", "params": [] }
+      ],
+      "slots": { "default": true, "named": [] }
+    },
+    {
+      "name": "CommandPalette",
+      "doc": "Fuzzy-searchable floating keyboard command palette overlay for TUI actions and navigation.",
+      "properties": [
+        { "name": "open", "ty": "Bool", "default": false },
+        { "name": "query", "ty": "String", "default": "" },
+        { "name": "placeholder", "ty": "String", "default": "Type a command..." },
+        { "name": "items", "ty": "List(Any)", "default": [] },
+        { "name": "selectedIndex", "ty": "Int", "default": 0 },
+        { "name": "maxVisible", "ty": "Int", "default": 10 }
+      ],
+      "events": [
+        { "name": "queryChange", "params": [{ "name": "query", "ty": "String" }] },
+        { "name": "execute", "params": [{ "name": "id", "ty": "String" }] },
+        { "name": "dismiss", "params": [] }
+      ],
+      "slots": { "default": true, "named": ["empty"] }
+    },
+    {
+      "name": "TreeView",
+      "doc": "Hierarchical collapsible terminal tree view with keyboard expand/collapse and selection.",
+      "properties": [
+        { "name": "items", "ty": "List(Any)", "required": true },
+        { "name": "selectedId", "ty": "String", "default": "" },
+        { "name": "expandedIds", "ty": "List(String)", "default": [] },
+        { "name": "highlightSymbol", "ty": "String", "default": ">> " },
+        { "name": "nodeClosedSymbol", "ty": "String", "default": "▸ " },
+        { "name": "nodeOpenSymbol", "ty": "String", "default": "▾ " },
+        { "name": "nodeNoChildrenSymbol", "ty": "String", "default": "  " },
+        { "name": "title", "ty": "String", "default": "" }
+      ],
+      "events": [
+        { "name": "select", "params": [{ "name": "id", "ty": "String" }] },
+        { "name": "activate", "params": [{ "name": "id", "ty": "String" }] },
+        { "name": "toggle", "params": [{ "name": "id", "ty": "String" }, { "name": "expanded", "ty": "Bool" }] }
+      ],
+      "slots": { "default": false, "named": ["empty"] }
+    },
+    {
+      "name": "LogView",
+      "doc": "Streaming terminal log viewer with severity filtering, search, timestamps, and auto-follow.",
+      "properties": [
+        { "name": "entries", "ty": "List(Any)", "required": true },
+        { "name": "minLevel", "ty": "String", "default": "info" },
+        { "name": "filter", "ty": "String", "default": "" },
+        { "name": "follow", "ty": "Bool", "default": true },
+        { "name": "showTimestamps", "ty": "Bool", "default": true },
+        { "name": "wrap", "ty": "Bool", "default": false },
+        { "name": "maxLines", "ty": "Int", "default": 1000 },
+        { "name": "title", "ty": "String", "default": "" }
+      ],
+      "events": [
+        { "name": "selectEntry", "params": [{ "name": "index", "ty": "Int" }] },
+        { "name": "followChange", "params": [{ "name": "follow", "ty": "Bool" }] },
+        { "name": "clear", "params": [] }
+      ],
+      "slots": { "default": false, "named": ["toolbar"] }
+    },
+    {
+      "name": "TextArea",
+      "doc": "Multi-line editable terminal text editor with cursor tracking, line numbers, and keyboard navigation.",
+      "properties": [
+        { "name": "value", "ty": "String", "default": "" },
+        { "name": "placeholder", "ty": "String", "default": "" },
+        { "name": "readOnly", "ty": "Bool", "default": false },
+        { "name": "showLineNumbers", "ty": "Bool", "default": false },
+        { "name": "tabSize", "ty": "Int", "default": 2 },
+        { "name": "cursorLine", "ty": "Int", "default": 0 },
+        { "name": "cursorColumn", "ty": "Int", "default": 0 },
+        { "name": "title", "ty": "String", "default": "" }
+      ],
+      "events": [
+        { "name": "change", "params": [{ "name": "value", "ty": "String" }] },
+        { "name": "cursorMove", "params": [{ "name": "line", "ty": "Int" }, { "name": "column", "ty": "Int" }] },
+        { "name": "submit", "params": [{ "name": "value", "ty": "String" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Spinner",
+      "doc": "Animated inline terminal activity spinner with configurable Unicode glyph preset and label.",
+      "properties": [
+        { "name": "active", "ty": "Bool", "default": true },
+        { "name": "label", "ty": "String", "default": "" },
+        { "name": "style", "ty": "String", "default": "braille" },
+        { "name": "tickMs", "ty": "Int", "default": 80 }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Divider",
+      "doc": "Horizontal or vertical Unicode box-drawing separator rule with optional aligned label.",
+      "properties": [
+        { "name": "orientation", "ty": "String", "default": "horizontal" },
+        { "name": "label", "ty": "String", "default": "" },
+        { "name": "labelAlignment", "ty": "String", "default": "center" },
+        { "name": "lineStyle", "ty": "String", "default": "plain" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Badge",
+      "doc": "Compact inline terminal status badge or tag pill rendered with accented styling.",
+      "properties": [
+        { "name": "label", "ty": "String", "required": true },
+        { "name": "variant", "ty": "String", "default": "default" },
+        { "name": "icon", "ty": "String", "default": "" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "SplitPane",
+      "doc": "Resizable two-pane horizontal or vertical terminal split container with focusable divider.",
+      "properties": [
+        { "name": "direction", "ty": "String", "default": "horizontal" },
+        { "name": "ratio", "ty": "Float", "default": 0.5 },
+        { "name": "minFirst", "ty": "Int", "default": 10 },
+        { "name": "minSecond", "ty": "Int", "default": 10 },
+        { "name": "showDivider", "ty": "Bool", "default": true }
+      ],
+      "events": [
+        { "name": "resize", "params": [{ "name": "ratio", "ty": "Float" }] }
+      ],
+      "slots": { "default": false, "named": ["first", "second"] }
+    },
+    {
+      "name": "DiffView",
+      "doc": "Unified or side-by-side terminal diff viewer with line numbers and hunk navigation.",
+      "properties": [
+        { "name": "before", "ty": "String", "default": "" },
+        { "name": "after", "ty": "String", "default": "" },
+        { "name": "patch", "ty": "String", "default": "" },
+        { "name": "mode", "ty": "String", "default": "unified" },
+        { "name": "showLineNumbers", "ty": "Bool", "default": true },
+        { "name": "contextLines", "ty": "Int", "default": 3 },
+        { "name": "title", "ty": "String", "default": "" }
+      ],
+      "events": [
+        { "name": "selectHunk", "params": [{ "name": "index", "ty": "Int" }] },
+        { "name": "selectLine", "params": [{ "name": "line", "ty": "Int" }] }
+      ],
+      "slots": { "default": false, "named": ["header"] }
+    },
+    {
+      "name": "HelpOverlay",
+      "doc": "Modal keyboard shortcut reference overlay grouping application keybindings by section.",
+      "properties": [
+        { "name": "open", "ty": "Bool", "default": false },
+        { "name": "title", "ty": "String", "default": "Keybindings" },
+        { "name": "sections", "ty": "List(Any)", "required": true },
+        { "name": "filter", "ty": "String", "default": "" },
+        { "name": "columns", "ty": "Int", "default": 2 }
+      ],
+      "events": [
+        { "name": "dismiss", "params": [] },
+        { "name": "filterChange", "params": [{ "name": "filter", "ty": "String" }] }
+      ],
+      "slots": { "default": false, "named": ["footer"] }
     }
   ],
   "styles": [
