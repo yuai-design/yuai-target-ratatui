@@ -1,0 +1,443 @@
+// Yuai universal direct-binding target manifest for Ratatui (interactive terminal / TUI).
+// Exposes ONLY real ratatui::widgets and ratatui::layout primitives plus a `module std`
+// portable adapter layer implemented exclusively with `tui::*` components.
+
+port tui {
+  form: terminal
+  capabilities: [keyboard, text_only, ansi_color, unicode_box, mouse]
+  protocols: [focus, shortcuts]
+
+  global event click()
+  global event focus()
+  global event blur()
+  global event key(key: String)
+  global event keydown(key: String)
+
+  // Authentic terminal cell-grid and ANSI/RGB color style schemas (no px/rem/em).
+  style_type CellDim = dimension(cells, %)
+  style_type TermColor = color
+  style_type BorderType = plain | rounded | double | thick | quadrant-inside | quadrant-outside | none
+
+  style_group cell_style {
+    color: TermColor;
+    background: TermColor;
+    font-weight: normal | bold;
+    font-style: normal | italic;
+    text-decoration: none | underline | line-through;
+    dim: true | false;
+    blink: true | false;
+    reversed: true | false;
+    hidden: true | false;
+  }
+
+  style_group layout_box {
+    width: CellDim;
+    height: CellDim;
+    min-width: CellDim;
+    min-height: CellDim;
+    max-width: CellDim;
+    max-height: CellDim;
+    padding: CellDim;
+    padding-top: CellDim;
+    padding-right: CellDim;
+    padding-bottom: CellDim;
+    padding-left: CellDim;
+    margin: CellDim;
+    flex-direction: row | column;
+    gap: CellDim;
+  }
+
+  style_group block_border {
+    border: string;
+    border-style: BorderType;
+    border-color: TermColor;
+    border-top: string;
+    border-right: string;
+    border-bottom: string;
+    border-left: string;
+    title-align: left | center | right;
+    title-position: top | bottom;
+  }
+
+  // ---- Direct Ratatui platform surface (`ratatui::widgets` & `ratatui::layout`) ----
+
+  provides component Block {
+    doc: "Bordered and titled terminal container widget (ratatui::widgets::Block)."
+    styles: [cell_style, layout_box, block_border]
+    property title : String = ""
+    property titleBottom : String = ""
+    property titleAlignment : String = "left"
+    property borders : String = "all"
+    property borderType : String = "plain"
+    property padding : Int = 0
+    slot default
+    slot titleTop
+    slot titleBottom
+  }
+
+  provides component Paragraph {
+    doc: "Multi-line styled terminal text block with wrapping, alignment, and scrolling (ratatui::widgets::Paragraph)."
+    styles: [cell_style, layout_box, block_border]
+    style text-align: left | center | right;
+    style white-space: normal | nowrap;
+    property text : String = ""
+    property wrap : Bool = true
+    property trim : Bool = false
+    property alignment : String = "left"
+    property scrollY : Int = 0
+    property scrollX : Int = 0
+    property title : String = ""
+    event scroll(scrollY: Int, scrollX: Int)
+    slot default
+  }
+
+  provides component List {
+    doc: "Scrollable vertical list of selectable terminal items with highlight symbol (ratatui::widgets::List)."
+    styles: [cell_style, layout_box, block_border]
+    property items : List(Any) = []
+    property selected : Int = -1
+    property highlightSymbol : String = ">> "
+    property highlightSpacing : String = "whenSelected"
+    property repeatHighlightSymbol : Bool = false
+    property direction : String = "topToBottom"
+    property scrollPadding : Int = 0
+    property title : String = ""
+    event select(index: Int)
+    event activate(index: Int)
+    slot default
+  }
+
+  provides component ListItem {
+    doc: "Single selectable item entry inside a Ratatui List (ratatui::widgets::ListItem)."
+    styles: [cell_style]
+    property content : String = ""
+    slot default
+  }
+
+  provides component Table {
+    doc: "Multi-column terminal data table with headers, column width constraints, selection, and highlight symbol (ratatui::widgets::Table)."
+    styles: [cell_style, layout_box, block_border]
+    property headers : List(String) = []
+    property widths : List(String) = []
+    property rows : List(Any) = []
+    property selected : Int = -1
+    property selectedColumn : Int = -1
+    property highlightSymbol : String = ">> "
+    property highlightSpacing : String = "whenSelected"
+    property columnSpacing : Int = 1
+    property title : String = ""
+    event select(row: Int)
+    event activate(row: Int)
+    slot default
+    slot header
+    slot footer
+  }
+
+  provides component Row {
+    doc: "Structured row entry inside a Ratatui Table (ratatui::widgets::Row)."
+    styles: [cell_style]
+    property cells : List(String) = []
+    property height : Int = 1
+    property topMargin : Int = 0
+    property bottomMargin : Int = 0
+    event select()
+    event activate()
+    slot default
+  }
+
+  provides component Cell {
+    doc: "Single styled data cell inside a Ratatui Table Row (ratatui::widgets::Cell)."
+    styles: [cell_style]
+    property content : String = ""
+    slot default
+  }
+
+  provides component Tabs {
+    doc: "Keyboard-navigable terminal tab strip (ratatui::widgets::Tabs)."
+    styles: [cell_style, layout_box, block_border]
+    property titles : List(String)
+    property selected : Int = 0
+    property divider : String = "│"
+    property paddingLeft : String = " "
+    property paddingRight : String = " "
+    property title : String = ""
+    event select(index: Int)
+    slot none
+  }
+
+  provides component Sparkline {
+    doc: "Inline terminal bar sparkline rendered via Ratatui (ratatui::widgets::Sparkline)."
+    styles: [cell_style, layout_box, block_border]
+    property data : List(Int)
+    property title : String = ""
+    property max : Int = 0
+    property direction : String = "leftToRight"
+    property barSet : String = "nineLevels"
+    property absentValueSymbol : String = " "
+    slot none
+  }
+
+  provides component BarChart {
+    doc: "Vertical or horizontal grouped terminal bar chart (ratatui::widgets::BarChart)."
+    styles: [cell_style, layout_box, block_border]
+    property data : List(Any)
+    property title : String = ""
+    property direction : String = "vertical"
+    property barWidth : Int = 3
+    property barGap : Int = 1
+    property groupGap : Int = 2
+    property max : Int = 0
+    event selectBar(index: Int)
+    slot none
+  }
+
+  provides component Chart {
+    doc: "XY coordinate line, scatter, or bar plot with configurable axes and legend (ratatui::widgets::Chart)."
+    styles: [cell_style, layout_box, block_border]
+    property datasets : List(Any)
+    property title : String = ""
+    property xTitle : String = ""
+    property yTitle : String = ""
+    property xBounds : List(Float) = [0.0, 100.0]
+    property yBounds : List(Float) = [0.0, 100.0]
+    property xLabels : List(String) = []
+    property yLabels : List(String) = []
+    property marker : String = "braille"
+    property legendPosition : String = "topRight"
+    event selectPoint(seriesIndex: Int, pointIndex: Int)
+    slot none
+  }
+
+  provides component Gauge {
+    doc: "Full-height block terminal progress bar gauge (0..=100 percent) (ratatui::widgets::Gauge)."
+    styles: [cell_style, layout_box, block_border]
+    property percent : Int
+    property label : String = ""
+    property title : String = ""
+    property useUnicode : Bool = true
+    property gaugeColor : String = ""
+    slot none
+  }
+
+  provides component LineGauge {
+    doc: "Compact single-line horizontal terminal progress bar gauge (0.0..=1.0 ratio) (ratatui::widgets::LineGauge)."
+    styles: [cell_style, layout_box, block_border]
+    property ratio : Float
+    property label : String = ""
+    property title : String = ""
+    property lineSet : String = "normal"
+    property filledColor : String = ""
+    property unfilledColor : String = ""
+    slot none
+  }
+
+  provides component Scrollbar {
+    doc: "Vertical or horizontal terminal scrollbar indicator (ratatui::widgets::Scrollbar)."
+    styles: [cell_style, layout_box]
+    property orientation : String = "verticalRight"
+    property contentLength : Int
+    property position : Int = 0
+    property viewportLength : Int = 0
+    property thumbSymbol : String = "█"
+    property trackSymbol : String = "│"
+    property beginSymbol : String = "↑"
+    property endSymbol : String = "↓"
+    event scroll(position: Int)
+    slot none
+  }
+
+  provides component Canvas {
+    doc: "Vector drawing canvas supporting Braille, half-block, dot, and block markers (ratatui::widgets::canvas::Canvas)."
+    styles: [cell_style, layout_box, block_border]
+    property xBounds : List(Float) = [0.0, 100.0]
+    property yBounds : List(Float) = [0.0, 100.0]
+    property marker : String = "braille"
+    property shapes : List(Any) = []
+    property title : String = ""
+    property backgroundColor : String = ""
+    event click(x: Float, y: Float)
+    slot none
+  }
+
+  provides component Clear {
+    doc: "Clears and resets all terminal cells in its assigned area before rendering overlays or popups (ratatui::widgets::Clear)."
+    styles: [layout_box]
+    slot default
+  }
+
+  provides component Calendar {
+    doc: "Monthly calendar grid with weekday/month headers and highlighted event dates (ratatui::widgets::calendar::Monthly)."
+    styles: [cell_style, layout_box, block_border]
+    property year : Int
+    property month : Int
+    property selectedDate : String = ""
+    property events : List(Any) = []
+    property showMonthHeader : Bool = true
+    property showWeekdaysHeader : Bool = true
+    property showSurrounding : Bool = false
+    property title : String = ""
+    event selectDate(date: String)
+    event monthChange(year: Int, month: Int)
+    slot none
+  }
+
+  provides component Layout {
+    doc: "Constraint-based horizontal or vertical terminal area splitter (ratatui::layout::Layout)."
+    styles: [layout_box]
+    style display: flex | none;
+    style flex-grow: number(0..);
+    style flex-basis: CellDim;
+    style justify-content: start | center | end | space-between | space-around | space-evenly;
+    style align-items: start | center | end | stretch;
+    property direction : String = "vertical"
+    property constraints : List(String) = []
+    property spacing : Int = 0
+    property flex : String = "start"
+    property margin : Int = 0
+    property horizontalMargin : Int = 0
+    property verticalMargin : Int = 0
+    slot default
+  }
+
+  provides component RatatuiLogo {
+    doc: "Built-in two-line Ratatui ASCII/Unicode logo widget (ratatui::widgets::RatatuiLogo)."
+    styles: [cell_style, layout_box]
+    property size : String = "tiny"
+    slot none
+  }
+
+  provides component Padding {
+    doc: "Cell-grid inner spacing container inset around child content (ratatui::widgets::Padding)."
+    styles: [layout_box]
+    property left : Int = 0
+    property right : Int = 0
+    property top : Int = 0
+    property bottom : Int = 0
+    slot default
+  }
+
+  provides events { input, change, submit }
+
+  normalizes {
+    Form => Column;
+    Layer => Box;
+  }
+}
+
+module std {
+  component Box {
+    property title : String = ""
+    property borders : String = "none"
+    property borderType : String = "plain"
+    property padding : Int = 0
+
+    fun render {
+      <tui::Block title={title} borders={borders} borderType={borderType} padding={padding}>
+        <slot />
+      </tui::Block>
+    }
+  }
+
+  component Column {
+    property gap : Int = 0
+    property flex : String = "start"
+
+    fun render {
+      <tui::Layout direction="vertical" spacing={gap} flex={flex}>
+        <slot />
+      </tui::Layout>
+    }
+  }
+
+  component Row {
+    property gap : Int = 0
+    property flex : String = "start"
+
+    fun render {
+      <tui::Layout direction="horizontal" spacing={gap} flex={flex}>
+        <slot />
+      </tui::Layout>
+    }
+  }
+
+  component Text {
+    property text : String = ""
+    property wrap : Bool = true
+    property alignment : String = "left"
+
+    fun render {
+      <tui::Paragraph text={text} wrap={wrap} alignment={alignment}>
+        <slot />
+      </tui::Paragraph>
+    }
+  }
+
+  component Heading {
+    property text : String = ""
+    property alignment : String = "left"
+
+    style heading {
+      font-weight: bold;
+    }
+
+    fun render {
+      <tui::Paragraph::heading text={text} alignment={alignment} wrap={false}>
+        <slot />
+      </tui::Paragraph>
+    }
+  }
+
+  component Button {
+    property label : String = ""
+    property disabled : Bool = false
+    event click()
+
+    style button {
+      reversed: true;
+    }
+
+    fun render {
+      <tui::Paragraph::button text={label} onClick={if !disabled { emit click() }}>
+        <slot />
+      </tui::Paragraph>
+    }
+  }
+
+  component Image {
+    property src : String
+    property alt : String = ""
+
+    fun render {
+      <tui::Paragraph text={alt} wrap={true} />
+    }
+  }
+
+  component ScrollView {
+    property scrollY : Int = 0
+    property scrollX : Int = 0
+    property wrap : Bool = true
+    event scroll(scrollY: Int, scrollX: Int)
+
+    fun render {
+      <tui::Paragraph scrollY={scrollY} scrollX={scrollX} wrap={wrap} onScroll={(y, x) => emit scroll(y, x)}>
+        <slot />
+      </tui::Paragraph>
+    }
+  }
+
+  component Dialog {
+    property open : Bool = false
+    property title : String = ""
+    event close()
+
+    fun render {
+      {if open {
+        <tui::Clear>
+          <tui::Block title={title} borders="all" borderType="rounded">
+            <slot />
+          </tui::Block>
+        </tui::Clear>
+      }}
+    }
+  }
+}

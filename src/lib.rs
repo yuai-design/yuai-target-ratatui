@@ -25,6 +25,7 @@ pub fn default_target(scheme: impl Into<String>, width_cols: u32) -> Target {
             "unicode_box".into(),
             "mouse".into(),
         ],
+        packs: Vec::new(),
     }
 }
 
@@ -478,7 +479,8 @@ fn parse_cells(raw: &str) -> Option<u16> {
         return Some(if px <= 0.0 { 0 } else { (px / 8.0).round().max(1.0) as u16 });
     }
     let clean = s
-        .strip_suffix("rem")
+        .strip_suffix("cells")
+        .or_else(|| s.strip_suffix("rem"))
         .or_else(|| s.strip_suffix("em"))
         .or_else(|| s.strip_suffix("ch"))
         .unwrap_or(s);
