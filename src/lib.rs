@@ -1,6 +1,6 @@
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Alignment, Constraint, Direction, Flex, Layout, Margin, Rect, Spacing};
 use ratatui::style::{Color, Modifier, Style};
-use ratatui::widgets::{Block, Borders, Clear, Paragraph, Wrap};
+use ratatui::widgets::{Block, BorderType, Borders, Clear, Padding, Paragraph, Wrap};
 use ratatui::Frame;
 use std::collections::BTreeMap;
 use yuai::ir::StyleValue;
@@ -187,7 +187,7 @@ impl RatatuiDriver {
     pub fn draw(&self, frame: &mut Frame<'_>) {
         let area = frame.area();
         let focused = self.focused_node_id();
-        self.render_list(self.host.rendered(), area, Direction::Vertical, focused, frame);
+        self.render_list(self.host.rendered(), area, Direction::Vertical, None, focused, frame);
     }
 
     fn render_list(
@@ -195,6 +195,7 @@ impl RatatuiDriver {
         nodes: &[RenderedNode],
         area: Rect,
         direction: Direction,
+        container_style: Option<&BTreeMap<String, String>>,
         focused: Option<u32>,
         frame: &mut Frame<'_>,
     ) {
@@ -202,16 +203,38 @@ impl RatatuiDriver {
             return;
         }
 
-        let constraints: Vec<Constraint> = nodes
+        let visible: Vec<&RenderedNode> = nodes
+            .iter()
+            .filter(|n| self.resolve_node_styles(n).get("display").map(String::as_str) != Some("none"))
+            .collect();
+        if visible.is_empty() {
+            return;
+        }
+
+        let constraints: Vec<Constraint> = visible
             .iter()
             .map(|n| self.node_constraint(n, direction))
             .collect();
-        let chunks = Layout::default()
+        let mut layout = Layout::default()
             .direction(direction)
-            .constraints(constraints)
-            .split(area);
+            .constraints(constraints);
+        if let Some(cs) = container_style {
+            if let Some(gap) = cs.get("gap").and_then(|v| parse_cells(v)) {
+                layout = layout.spacing(Spacing::Space(gap));
+            }
+            if let Some(jc) = cs.get("justify-content").map(String::as_str) {
+                layout = layout.flex(match jc {
+                    "center" => Flex::Center,
+                    "flex-end" | "end" => Flex::End,
+                    "space-between" => Flex::SpaceBetween,
+                    "space-around" | "space-evenly" => Flex::SpaceAround,
+                    _ => Flex::Start,
+                });
+            }
+        }
+        let chunks = layout.split(area);
 
-        for (node, chunk) in nodes.iter().zip(chunks.iter().copied()) {
+        for (node, chunk) in visible.into_iter().zip(chunks.iter().copied()) {
             self.render_node(node, chunk, focused, frame);
         }
     }
@@ -221,8 +244,37 @@ impl RatatuiDriver {
             RenderedNode::Text { .. } => Constraint::Length(1),
             RenderedNode::Element { tag, .. } => {
                 let s = self.resolve_node_styles(node);
-                if s.get("flex-grow").map(String::as_str) == Some("1") || tag == "Spacer" {
+                let primary = match direction {
+                    Direction::Horizontal => s.get("width"),
+                    Direction::Vertical => s.get("height"),
+                };
+                if let Some(c) = primary.and_then(|v| parse_constraint(v)) {
+                    return c;
+                }
+                if let Some(c) = s.get("flex-basis").and_then(|v| parse_constraint(v)) {
+                    return c;
+                }
+                if let Some(grow) = s.get("flex-grow").and_then(|v| v.parse::<u16>().ok()) {
+                    if grow >= 1 {
+                        return Constraint::Fill(grow);
+                    }
+                }
+                if tag == "Spacer" {
                     return Constraint::Fill(1);
+                }
+                let min_key = match direction {
+                    Direction::Horizontal => "min-width",
+                    Direction::Vertical => "min-height",
+                };
+                if let Some(n) = s.get(min_key).and_then(|v| parse_cells(v)) {
+                    return Constraint::Min(n);
+                }
+                let max_key = match direction {
+                    Direction::Horizontal => "max-width",
+                    Direction::Vertical => "max-height",
+                };
+                if let Some(n) = s.get(max_key).and_then(|v| parse_cells(v)) {
+                    return Constraint::Max(n);
                 }
                 match tag.as_str() {
                     "Heading" | "Text" | "Span" | "Code" | "Link" => Constraint::Length(1),
@@ -271,25 +323,34 @@ impl RatatuiDriver {
                     rstyle = rstyle.add_modifier(Modifier::REVERSED);
                 }
 
+                let align = parse_alignment(s.get("text-align").map(String::as_str));
+                let wrap = s.get("white-space").map(String::as_str) != Some("nowrap");
+
                 match tag.as_str() {
                     "Spacer" => {}
                     "Heading" | "h1" | "h2" | "h3" => {
                         let text = collect_text(children);
-                        frame.render_widget(
-                            Paragraph::new(text).style(rstyle.add_modifier(Modifier::BOLD)),
-                            area,
-                        );
+                        let hstyle = if s.get("font-weight").map(String::as_str) == Some("normal") {
+                            rstyle
+                        } else {
+                            rstyle.add_modifier(Modifier::BOLD)
+                        };
+                        let mut p = Paragraph::new(text).style(hstyle);
+                        if let Some(a) = align { p = p.alignment(a); }
+                        frame.render_widget(p, area);
                     }
                     "Text" | "p" | "Span" | "span" | "Code" | "code" | "Link" => {
                         let text = collect_text(children);
-                        frame.render_widget(
-                            Paragraph::new(text).style(rstyle).wrap(Wrap { trim: false }),
-                            area,
-                        );
+                        let mut p = Paragraph::new(text).style(rstyle);
+                        if wrap { p = p.wrap(Wrap { trim: false }); }
+                        if let Some(a) = align { p = p.alignment(a); }
+                        frame.render_widget(p, area);
                     }
                     "Button" | "button" => {
                         let label = format!("[ {} ]", collect_text(children));
-                        frame.render_widget(Paragraph::new(label).style(rstyle), area);
+                        let mut p = Paragraph::new(label).style(rstyle);
+                        if let Some(a) = align { p = p.alignment(a); }
+                        frame.render_widget(p, area);
                     }
                     "Checkbox" => {
                         let checked = attrs.get("checked").map(String::as_str) == Some("true");
@@ -311,23 +372,27 @@ impl RatatuiDriver {
                     "Item" | "li" => {
                         let prefix = if is_focused { "> " } else { "• " };
                         let line = format!("{}{}", prefix, collect_text(children));
-                        frame.render_widget(Paragraph::new(line).style(rstyle), area);
+                        let mut p = Paragraph::new(line).style(rstyle);
+                        if let Some(a) = align { p = p.alignment(a); }
+                        frame.render_widget(p, area);
                     }
                     "Layer" => {
                         let popup = centered_rect(70, 50, area);
                         frame.render_widget(Clear, popup);
-                        let block = Block::default().borders(Borders::ALL).title("Overlay");
+                        let block = Block::default().borders(Borders::ALL).style(rstyle).title("Overlay");
                         let inner = block.inner(popup);
                         frame.render_widget(block, popup);
-                        self.render_list(children, inner, Direction::Vertical, focused, frame);
-                    }
-                    "Row" => {
-                        let inner = render_container_block(&s, area, frame);
-                        self.render_list(children, inner, Direction::Horizontal, focused, frame);
+                        self.render_list(children, inner, Direction::Vertical, Some(&s), focused, frame);
                     }
                     _ => {
-                        let inner = render_container_block(&s, area, frame);
-                        self.render_list(children, inner, Direction::Vertical, focused, frame);
+                        let dir = match s.get("flex-direction").map(String::as_str) {
+                            Some("row" | "row-reverse") => Direction::Horizontal,
+                            Some("column" | "column-reverse") => Direction::Vertical,
+                            _ if tag == "Row" => Direction::Horizontal,
+                            _ => Direction::Vertical,
+                        };
+                        let inner = render_container_block(&s, attrs, area, frame);
+                        self.render_list(children, inner, dir, Some(&s), focused, frame);
                     }
                 }
             }
@@ -406,17 +471,133 @@ impl RatatuiDriver {
     }
 }
 
-fn render_container_block(s: &BTreeMap<String, String>, area: Rect, frame: &mut Frame<'_>) -> Rect {
-    if s.contains_key("border") {
-        let block = Block::default()
-            .borders(Borders::ALL)
+fn parse_cells(raw: &str) -> Option<u16> {
+    let s = raw.trim();
+    if let Some(n) = s.strip_suffix("px") {
+        let px = n.trim().parse::<f32>().ok()?;
+        return Some(if px <= 0.0 { 0 } else { (px / 8.0).round().max(1.0) as u16 });
+    }
+    let clean = s
+        .strip_suffix("rem")
+        .or_else(|| s.strip_suffix("em"))
+        .or_else(|| s.strip_suffix("ch"))
+        .unwrap_or(s);
+    clean.trim().parse::<f32>().ok().map(|v| v.max(0.0).round() as u16)
+}
+
+fn parse_constraint(raw: &str) -> Option<Constraint> {
+    let s = raw.trim();
+    if let Some(p) = s.strip_suffix('%') {
+        return p.trim().parse::<u16>().ok().map(Constraint::Percentage);
+    }
+    parse_cells(s).map(Constraint::Length)
+}
+
+fn parse_alignment(raw: Option<&str>) -> Option<Alignment> {
+    match raw?.trim().to_ascii_lowercase().as_str() {
+        "left" | "start" => Some(Alignment::Left),
+        "center" => Some(Alignment::Center),
+        "right" | "end" => Some(Alignment::Right),
+        _ => None,
+    }
+}
+
+fn render_container_block(
+    s: &BTreeMap<String, String>,
+    attrs: &BTreeMap<String, String>,
+    mut area: Rect,
+    frame: &mut Frame<'_>,
+) -> Rect {
+    if let Some(m) = s.get("margin").and_then(|v| parse_cells(v)) {
+        area = area.inner(Margin { horizontal: m, vertical: m });
+    }
+
+    let mut borders = Borders::NONE;
+    let mut border_color = s.get("border-color").and_then(|v| parse_color(v));
+    let mut border_type = match s.get("border-style").map(String::as_str) {
+        Some("rounded") => BorderType::Rounded,
+        Some("double") => BorderType::Double,
+        Some("thick") => BorderType::Thick,
+        Some("quadrant" | "quadrant-inside") => BorderType::QuadrantInside,
+        Some("quadrant-outside") => BorderType::QuadrantOutside,
+        _ => BorderType::Plain,
+    };
+
+    if let Some(raw) = s.get("border").map(String::as_str) {
+        let trimmed = raw.trim();
+        if trimmed != "none" && trimmed != "0" && trimmed != "0px" {
+            borders = Borders::ALL;
+            for tok in trimmed.split_whitespace() {
+                if border_color.is_none() {
+                    if let Some(c) = parse_color(tok) { border_color = Some(c); }
+                }
+                match tok {
+                    "rounded" => border_type = BorderType::Rounded,
+                    "double" => border_type = BorderType::Double,
+                    "thick" => border_type = BorderType::Thick,
+                    _ => {}
+                }
+            }
+        }
+    }
+    for (key, flag) in [
+        ("border-top", Borders::TOP),
+        ("border-right", Borders::RIGHT),
+        ("border-bottom", Borders::BOTTOM),
+        ("border-left", Borders::LEFT),
+    ] {
+        if let Some(v) = s.get(key).map(String::as_str) {
+            if v == "none" || v == "0" {
+                borders.remove(flag);
+            } else {
+                borders.insert(flag);
+            }
+        }
+    }
+
+    let p_all = s.get("padding").and_then(|v| parse_cells(v)).unwrap_or(0);
+    let padding = Padding::new(
+        s.get("padding-left").and_then(|v| parse_cells(v)).unwrap_or(p_all),
+        s.get("padding-right").and_then(|v| parse_cells(v)).unwrap_or(p_all),
+        s.get("padding-top").and_then(|v| parse_cells(v)).unwrap_or(p_all),
+        s.get("padding-bottom").and_then(|v| parse_cells(v)).unwrap_or(p_all),
+    );
+
+    let needs_block = borders != Borders::NONE
+        || padding != Padding::ZERO
+        || s.contains_key("background")
+        || s.contains_key("color")
+        || attrs.contains_key("title");
+
+    if needs_block {
+        let mut block = Block::default()
+            .borders(borders)
+            .border_type(border_type)
+            .padding(padding)
             .style(to_ratatui_style(s));
+        if let Some(bc) = border_color {
+            block = block.border_style(Style::default().fg(bc));
+        }
+        if let Some(title) = attrs.get("title") {
+            if s.get("title-position").map(String::as_str) == Some("bottom") {
+                block = block.title_bottom(title.as_str());
+            } else {
+                block = block.title_top(title.as_str());
+            }
+            if let Some(ta) = parse_alignment(s.get("title-align").map(String::as_str)) {
+                block = block.title_alignment(ta);
+            }
+        }
         let inner = block.inner(area);
         frame.render_widget(block, area);
         inner
     } else {
         area
     }
+}
+
+fn is_truthy_flag(v: &str) -> bool {
+    !matches!(v.trim().to_ascii_lowercase().as_str(), "false" | "0" | "none" | "no")
 }
 
 fn to_ratatui_style(s: &BTreeMap<String, String>) -> Style {
@@ -427,11 +608,42 @@ fn to_ratatui_style(s: &BTreeMap<String, String>) -> Style {
     if let Some(bg) = s.get("background").and_then(|v| parse_color(v)) {
         style = style.bg(bg);
     }
-    if matches!(s.get("font-weight").map(String::as_str), Some("bold" | "700" | "800")) {
+    if matches!(
+        s.get("font-weight").map(String::as_str),
+        Some("bold" | "600" | "700" | "800" | "900" | "bolder")
+    ) {
         style = style.add_modifier(Modifier::BOLD);
     }
-    if s.get("text-decoration").map(String::as_str) == Some("line-through") {
-        style = style.add_modifier(Modifier::CROSSED_OUT);
+    if matches!(s.get("font-style").map(String::as_str), Some("italic" | "oblique")) {
+        style = style.add_modifier(Modifier::ITALIC);
+    }
+    if let Some(dec) = s.get("text-decoration") {
+        for tok in dec.split_whitespace() {
+            match tok {
+                "underline" => style = style.add_modifier(Modifier::UNDERLINED),
+                "line-through" => style = style.add_modifier(Modifier::CROSSED_OUT),
+                _ => {}
+            }
+        }
+    }
+    if s.get("dim").is_some_and(|v| is_truthy_flag(v)) {
+        style = style.add_modifier(Modifier::DIM);
+    }
+    if let Some(b) = s.get("blink") {
+        if is_truthy_flag(b) {
+            let m = if matches!(b.trim(), "rapid" | "fast") {
+                Modifier::RAPID_BLINK
+            } else {
+                Modifier::SLOW_BLINK
+            };
+            style = style.add_modifier(m);
+        }
+    }
+    if s.get("reversed").is_some_and(|v| is_truthy_flag(v)) {
+        style = style.add_modifier(Modifier::REVERSED);
+    }
+    if s.get("hidden").is_some_and(|v| is_truthy_flag(v)) {
+        style = style.add_modifier(Modifier::HIDDEN);
     }
     style
 }

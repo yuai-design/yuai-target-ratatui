@@ -5,7 +5,7 @@
   "primitives": [
     "Box", "Column", "Row", "Spacer", "Heading", "Text", "Span", "Code",
     "Link", "Button", "Input", "Select", "Option", "Checkbox", "Toggle",
-    "Form", "List", "Item", "Layer", "Host"
+    "Form", "List", "Item", "Layer", "Host", "ScrollView", "VirtualList"
   ],
   "widgets": [
     "Sparkline",
@@ -17,13 +17,22 @@
     "Canvas"
   ],
   "styles": [
-    "padding", "gap", "border", "color", "background",
-    "font-weight", "text-align", "text-decoration",
-    "display", "flex-direction", "flex-grow", "width", "height",
-    "min-width", "min-height", "max-width", "max-height"
+    "color", "background",
+    "font-weight", "font-style", "text-decoration", "dim", "blink", "reversed", "hidden",
+    "border", "border-style", "border-color",
+    "border-top", "border-right", "border-bottom", "border-left",
+    "title-align", "title-position",
+    "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+    "margin", "gap",
+    "display", "flex-direction", "flex-grow", "flex-basis",
+    "justify-content", "align-items",
+    "text-align", "white-space",
+    "width", "height", "min-width", "min-height", "max-width", "max-height"
   ],
   "events": [
     "click", "input", "change", "submit", "focus", "blur", "key", "keydown"
   ],
-  "normalizes": {}
+  "normalizes": {
+    "Form": "Column"
+  }
 }
