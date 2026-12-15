@@ -1,0 +1,29 @@
+{
+  "name": "tui",
+  "form": "terminal",
+  "capabilities": ["keyboard", "text_only", "ansi_color", "unicode_box", "mouse"],
+  "primitives": [
+    "Box", "Column", "Row", "Spacer", "Heading", "Text", "Span", "Code",
+    "Link", "Button", "Input", "Select", "Option", "Checkbox", "Toggle",
+    "Form", "List", "Item", "Layer", "Host"
+  ],
+  "widgets": [
+    "Sparkline",
+    "BarChart",
+    "Gauge",
+    "Table",
+    "Tabs",
+    "Scrollbar",
+    "Canvas"
+  ],
+  "styles": [
+    "padding", "gap", "border", "color", "background",
+    "font-weight", "text-align", "text-decoration",
+    "display", "flex-direction", "flex-grow", "width", "height",
+    "min-width", "min-height", "max-width", "max-height"
+  ],
+  "events": [
+    "click", "input", "change", "submit", "focus", "blur", "key", "keydown"
+  ],
+  "normalizes": {}
+}

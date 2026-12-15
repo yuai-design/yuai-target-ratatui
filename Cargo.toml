@@ -1,0 +1,16 @@
+[package]
+name = "yuai-target-ratatui"
+version = "0.1.0"
+edition = "2021"
+description = "Ratatui interactive terminal (TUI) target driver and port manifest for Yuai"
+license = "MIT"
+
+[dependencies]
+yuai = { path = "../yuai" }
+yuai-source-rust = { path = "../yuai-source-rust" }
+ratatui = { version = "0.29", default-features = false }
+crossterm = { version = "0.28", optional = true }
+
+[features]
+default = []
+crossterm = ["dep:crossterm", "ratatui/crossterm"]
