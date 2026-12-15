@@ -16,6 +16,40 @@
     "Scrollbar",
     "Canvas"
   ],
+  "components": [
+    {
+      "name": "Sparkline",
+      "doc": "Inline terminal bar sparkline rendered via Ratatui.",
+      "properties": [
+        { "name": "data", "ty": "List(Int)", "required": true },
+        { "name": "title", "ty": "String", "default": "" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Gauge",
+      "doc": "Terminal progress bar gauge (0..=100 percent).",
+      "properties": [
+        { "name": "percent", "ty": "Int", "required": true },
+        { "name": "label", "ty": "String", "default": "" }
+      ],
+      "events": [],
+      "slots": { "default": false, "named": [] }
+    },
+    {
+      "name": "Tabs",
+      "doc": "Keyboard-navigable terminal tab strip.",
+      "properties": [
+        { "name": "titles", "ty": "List(String)", "required": true },
+        { "name": "selected", "ty": "Int", "default": 0 }
+      ],
+      "events": [
+        { "name": "select", "params": [{ "name": "index", "ty": "Int" }] }
+      ],
+      "slots": { "default": false, "named": [] }
+    }
+  ],
   "styles": [
     "color", "background",
     "font-weight", "font-style", "text-decoration", "dim", "blink", "reversed", "hidden",
