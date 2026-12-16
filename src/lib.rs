@@ -9,6 +9,8 @@ pub use yuai_source_rust::{
     Value, YuaiHost,
 };
 
+pub mod bridge;
+
 pub const PORT_MANIFEST_JSON: &str = include_str!("../tui.port.json");
 
 /// Build the default Ratatui terminal Target descriptor for a given width (in columns) and color scheme.
