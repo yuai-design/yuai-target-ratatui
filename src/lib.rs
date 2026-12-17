@@ -382,7 +382,10 @@ impl RatatuiDriver {
                     "Layer" => {
                         let popup = centered_rect(70, 50, area);
                         frame.render_widget(Clear, popup);
-                        let block = Block::default().borders(Borders::ALL).style(rstyle).title("Overlay");
+                        let mut block = Block::default().borders(Borders::ALL).style(rstyle);
+                        if let Some(title) = attrs.get("title") {
+                            block = block.title(title.as_str());
+                        }
                         let inner = block.inner(popup);
                         frame.render_widget(block, popup);
                         self.render_list(children, inner, Direction::Vertical, Some(&s), focused, frame);
