@@ -1500,6 +1500,8 @@ mod tests {
         assert_eq!(port.form, "terminal");
 
         let src = r##"
+use generic.*
+
 component Main {
   signal count : Int = 0
   style frame { border: 1px solid #888; }

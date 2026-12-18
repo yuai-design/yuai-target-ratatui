@@ -1,5 +1,5 @@
 // Yuai universal direct-binding target manifest for Ratatui (interactive terminal / TUI).
-// Exposes ONLY real ratatui::widgets and ratatui::layout primitives plus a `module std`
+// Exposes ONLY real ratatui::widgets and ratatui::layout primitives plus a `module generic`
 // portable adapter layer implemented exclusively with `tui::*` components.
 
 port tui {
@@ -324,7 +324,7 @@ port tui {
   }
 }
 
-module std {
+module generic {
   component Box {
     property title : String = ""
     property borders : String = "none"

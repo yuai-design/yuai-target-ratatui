@@ -117,6 +117,8 @@ mod tests {
     #[test]
     fn handoff_and_source_bridge_session() {
         let src = r##"
+use generic.*
+
 source Greeter {
   query greeting(name: String) : String
   command rename(next: String) : Result(String, String) invalidates [greeting]
