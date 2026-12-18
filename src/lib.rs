@@ -36,6 +36,8 @@ pub fn default_target(scheme: impl Into<String>, width_cols: u32) -> Target {
             "mouse".into(),
         ],
         packs: Vec::new(),
+        version: Some("0.29".into()),
+        pack_versions: BTreeMap::new(),
     }
 }
 
